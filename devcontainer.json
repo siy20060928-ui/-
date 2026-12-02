@@ -1,0 +1,9 @@
+{
+  "name": "听着呢",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-24-bookworm",
+  "forwardPorts": [3210],
+  "portsAttributes": {
+    "3210": { "label": "听着呢网站", "onAutoForward": "openBrowser", "protocol": "http" }
+  },
+  "postStartCommand": "nohup node --env-file-if-exists=.env server/main.mjs > /tmp/tingzheni-server.log 2>&1 &"
+}
