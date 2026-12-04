@@ -26,7 +26,7 @@
 #task-fields input { width:100% }
 #print-view { display:none }
 @media print { .app-shell,dialog,#toast { display:none!important } #print-view { display:block; white-space:pre-wrap; overflow-wrap:anywhere; color:#111; font:11pt/1.65 system-ui; } }
-.asr-terms{padding:0 24px 14px;color:#315c50;font-size:.9rem}.asr-terms summary{cursor:pointer;width:fit-content}.asr-terms label{display:block;margin:12px 0 5px}.asr-terms textarea{box-sizing:border-box;width:min(100%,34rem);font:inherit;resize:vertical;padding:8px;border:1px solid #b3c8c0;border-radius:6px}</style></head>
+.asr-terms{padding:0 24px 14px;color:#315c50;font-size:.9rem}.asr-terms summary{cursor:pointer;width:fit-content}.asr-terms label{display:block;margin:12px 0 5px}.asr-terms textarea{box-sizing:border-box;width:min(100%,34rem);font:inherit;resize:vertical;padding:8px;border:1px solid #b3c8c0;border-radius:6px}</style><style>.read-modes{display:flex;gap:.4rem;margin:12px 0}.read-modes [aria-pressed=true]{background:#245e50;color:white}.reading{max-width:72ch;margin:auto;padding:0 12px}.reading p{line-height:1.95;margin:1em 0;overflow-wrap:anywhere}.reading time{display:block;font-size:.8em;color:#507365}#make-map{margin:14px 0}</style></head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" aria-label="录音记录">
@@ -55,10 +55,10 @@
           <div id="player-wrap" class="player-wrap" hidden><audio id="player" controls preload="metadata" aria-label="原音频回放"></audio><label class="speed-label">倍速<select id="speed" aria-label="回放倍速"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><span id="audio-duration" class="subtle"></span></div>
           <div id="bookmarks" class="bookmark-list" hidden></div><div id="recovery" class="notice" hidden>上次录音意外中断，已保存的片段仍在。可下载已保存的原音频。<button id="continue-record">接着录一段</button></div>
           <p id="previous-take" class="subtle" hidden></p><div id="save-warning" class="error-banner" role="alert" hidden></div>
-          <div class="tabs" role="tablist" aria-label="笔记视图"><button id="tab-transcript" data-tab="transcript" role="tab" aria-selected="true" aria-controls="panel-transcript">录音原文 <span id="segment-count">0</span></button><button id="tab-summary" data-tab="summary" role="tab" aria-selected="false" aria-controls="panel-summary">要点概述</button><button id="tab-map" data-tab="map" role="tab" aria-selected="false" aria-controls="panel-map">思维导图</button></div>
-          <div id="panel-transcript" class="tab-panel" role="tabpanel" aria-labelledby="tab-transcript"><div class="panel-toolbar"><p id="transcript-hint" class="subtle">原文中的时间可定位回听</p><div><button id="import">导入 / 添加原文</button><button id="transcribe-saved" hidden>从已存录音补转写</button></div></div><div id="find-wrap" hidden><label class="sr-only" for="find-segment">在这条原文里查找</label><input id="find-segment" type="search" placeholder="在这条原文里查找"></div><div id="transcript" class="transcript"></div></div>
-          <div id="panel-summary" class="tab-panel" role="tabpanel" aria-labelledby="tab-summary" hidden><div class="panel-toolbar"><p class="subtle">每个要点都能回到原文核对</p><div><button id="extract" class="primary">整理已标注的原文</button></div></div><div id="summary-content"></div></div>
-          <div id="panel-map" class="tab-panel" role="tabpanel" aria-labelledby="tab-map" hidden><div id="map"></div></div>
+          <div class="tabs" role="tablist" aria-label="笔记视图"><button id="tab-transcript" data-tab="transcript" role="tab" aria-selected="true" aria-controls="panel-transcript">录音原文 <span id="segment-count">0</span></button><button id="tab-summary" data-tab="summary" role="tab" aria-selected="false" aria-controls="panel-summary">原文概括</button></div>
+          <div id="panel-transcript" class="tab-panel" role="tabpanel" aria-labelledby="tab-transcript"><div class="panel-toolbar"><p id="transcript-hint" class="subtle">原文中的时间可定位回听</p><div><button id="import">导入 / 添加原文</button><button id="transcribe-saved" hidden>从已存录音补转写</button></div></div><div class="read-modes"><button id="continuous" aria-pressed="true">全文阅读</button><button id="sentences" aria-pressed="false">逐句校对</button></div><div id="find-wrap" hidden><label class="sr-only" for="find-segment">在这条原文里查找</label><input id="find-segment" type="search" placeholder="在这条原文里查找"></div><div id="transcript" class="transcript"></div></div>
+          <div id="panel-summary" class="tab-panel" role="tabpanel" aria-labelledby="tab-summary" hidden><div class="panel-toolbar"><p class="subtle">按原文顺序提炼要点，可点击出处核对</p><div><button id="extract" class="primary">生成原文概括</button></div></div><div id="summary-content"></div><button id="make-map" hidden>生成思维导图</button><div id="map" hidden></div></div>
+          
         </section>
         <section id="welcome" class="welcome-card"><span class="welcome-icon" aria-hidden="true">◉</span><h2>把第一段重要的话留下来</h2><p>选择课堂或会议模式，开始录音。<br>也可以导入已有原文，体验要点与导图。</p><button id="welcome-import">导入已有原文</button></section>
         <footer class="workspace-footer">捞捞听着呢。<span>关闭页面会中断录音；清理浏览器数据会删除本机记录，请及时导出。</span></footer>
@@ -178,31 +178,38 @@ function parseTranscript(text) {
   });
 }
 function sectionExcerpts(segments) {
-  const seen = new Set();
-  const unique = segments.filter(s => {
-    const key = s.text.replace(/\s/g, '');
-    if (!key || seen.has(key)) return false;
-    seen.add(key); return true;
-  });
-  const n = Math.min(12, unique.length);
-  const points = [];
-  for (let i = 0; i < n; i++) {
-    const group = unique.slice(Math.floor(i * unique.length / n), Math.floor((i+1) * unique.length / n));
-    const score = s => (/重点|总结|原因|决定|结论|负责|核心|因此/.test(s.text) ? 100 : 0) + Math.min(80, s.text.length);
-    const source = group.reduce((best,s) => score(s) > score(best) ? s : best);
-    points.push({ text:source.text, sourceIds:[source.id] });
+  const seen=new Set(), candidates=[];
+  for(const segment of segments){
+    for(const phrase of segment.text.split(/(?<=[。！？!?；;])|\n+|(?<=\.)\s+/u)){
+      const text=phrase.trim();
+      const key=text.toLowerCase().replace(/[\s，。！？,.!?]/g,'');
+      if(!key || seen.has(key))continue;
+      seen.add(key);
+      const words=(text.toLowerCase().match(/[a-z]{2,}|[\u3400-\u9fff]+/g)||[]).flatMap(w=>
+        /^[a-z]/.test(w)||w.length<2?[w]:Array.from({length:w.length-1},(_,i)=>w.slice(i,i+2)));
+      candidates.push({text,id:segment.id,terms:[...new Set(words)],marked:Boolean(segment.category)});
+    }
+  }
+  const count=Math.min(7,Math.ceil(Math.sqrt(candidates.length))),points=[];
+  for(let i=0;i<count;i++){
+    const group=candidates.slice(Math.floor(i*candidates.length/count),Math.floor((i+1)*candidates.length/count));
+    const freq=new Map();
+    for(const c of group)for(const w of c.terms)freq.set(w,(freq.get(w)||0)+1);
+    const score=c=>(c.marked?4:0)+Math.min(2,c.text.length/20)+c.terms.reduce((n,w)=>n+Math.log(freq.get(w)),0)/Math.sqrt(1+c.terms.length);
+    const best=group.reduce((a,b)=>score(b)>score(a)?b:a);
+    points.push({text:best.text,sourceIds:[best.id]});
   }
   return points;
 }
 function localExtract(record) {
   const marked = key => record.segments.filter(s => s.category === key && (key !== 'teacherPoints' || s.speaker === 'teacher')).map(s => ({ text: s.text, sourceIds: [s.id] }));
   const highlights = marked('points');
-  const points = highlights.length ? highlights : sectionExcerpts(record.segments);
+  const points = sectionExcerpts(record.segments);
   const previous = new Set((record.summary?.todos || []).filter(t => t.done).map(t => t.sourceIds[0]));
   const todos = record.segments.filter(s => s.category === 'todos').map(s => ({
     text: s.text, sourceIds:[s.id], done: previous.has(s.id), owner:s.owner || '', due:s.due || ''
   }));
-  return { source: 'local', coverage: 'sections', marked: Boolean(highlights.length), overview: points.slice(0, 2).map(p => p.text).join('\n'), points, teacherPoints: marked('teacherPoints'), inferences: [], conclusions: marked('conclusions'), todos, generatedAt: new Date().toISOString() };
+  return { source: 'local', coverage: 'digest', marked: Boolean(highlights.length), overview: points.slice(0, 2).map(p => p.text).join('\n'), points, teacherPoints: marked('teacherPoints'), inferences: [], conclusions: marked('conclusions'), todos, generatedAt: new Date().toISOString() };
 }
 function asMarkdown(record) {
   const out = [`# ${record.title}`, `${record.mode === 'class' ? '课堂' : '会议'} · ${record.createdAt} · ${clock(record.duration)}`];
@@ -772,7 +779,7 @@ function setTab(tab) {
     const selected = button.dataset.tab === tab; button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
     $('#panel-' + button.dataset.tab).hidden = !selected;
   });
-  if (tab === 'map' && current()) mountMap($('#map'), current(), revealSource);
+  
 }
 function renderDetail() {
   const record = current(); $('#detail').hidden = !record; $('#welcome').hidden = Boolean(record);
@@ -823,6 +830,7 @@ async function updateAudio(record, active) {
   audioUrl = URL.createObjectURL(blob); $('#player').src = audioUrl; $('#player').playbackRate = Number($('#speed').value); $('#player-wrap').hidden = false;
   $('#audio-duration').textContent = '原声 · ' + clock(record.duration);
 }
+let reading=true;
 let searchRecord = '', transcriptPage = 0;
 const pageLength = 50;
 function renderTranscript(record) {
@@ -840,6 +848,15 @@ function renderTranscript(record) {
   const pages = Math.ceil(matches.length / pageLength);
   transcriptPage = Math.max(0, Math.min(transcriptPage, pages - 1));
   if (!matches.length) $('#transcript').append(newNode('p','empty-state','没有找到这段文字。'));
+  if (reading && matches.length) {
+    const article=newNode('div','reading');let para, count=0;
+    for(const segment of matches){
+      if(!para || count>=240){para=newNode('p','');article.append(para);count=0;if(segment.start!=null)para.append(newNode('time','',clock(segment.start)));}
+      const t=segment.text.trim();
+      para.append(document.createTextNode(t+(/[。！？.!?]$/.test(t)?' ':'　')));count+=t.length;
+    }
+    $('#transcript').append(article);return;
+  }
   for (const segment of matches.slice(transcriptPage * pageLength, (transcriptPage + 1) * pageLength)) {
     const row = newNode('article', 'transcript-row'); row.dataset.segmentId = segment.id;
     const timestamp = newNode('button', 'time-button', segment.start === null ? '无时间戳' : `${segment.timing === 'chunk' ? '约 ' : ''}${clock(segment.start)}`);
@@ -875,7 +892,7 @@ function seek(seconds) {
 function revealSource(id) {
   const index = current()?.segments.findIndex(s => s.id === id);
   if (index == null || index < 0) return;
-  $('#find-segment').value = ''; transcriptPage = Math.floor(index / pageLength); renderTranscript(current());
+  reading=false; updateReadMode(); $('#find-segment').value = ''; transcriptPage = Math.floor(index / pageLength); renderTranscript(current());
   setTab('transcript');
   const row = all('.transcript-row').find(row => row.dataset.segmentId === id);
   if (!row) return;
@@ -884,13 +901,16 @@ function revealSource(id) {
 }
 function renderSummary(record) {
   const host = $('#summary-content'); host.replaceChildren();
+  $('#make-map').hidden=!record.summary || record.summaryRevision!==record.revision;
+  $('#map').hidden=true;$('#map').replaceChildren();$('#make-map').textContent='生成思维导图';
+  $('#extract').textContent=record.summary?'重新概括':'生成原文概括';
   $('#extract').disabled = !record.segments.length;
   const summary = record.summary;
-  if (!summary) { host.append(newNode('div', 'empty-state', '在原文中点击“校对”可标注重点、老师强调或会议待办。点击上方按钮即可整理。未标重点时，按全篇分段选出最多 12 条不重复的原话。')); return; }
+  if (!summary) { host.append(newNode('div', 'empty-state', '点击“生成原文概括”，从整份原文提取代表句。无需提前标注。')); return; }
   if (record.summaryRevision !== record.revision) host.append(newNode('div', 'notice', '原文已更新，下方整理对应较早版本。请重新整理后再使用。'));
-  const origin = newNode('div', 'summary-origin'); origin.append(newNode('span', '', summary.source === 'ai' ? `真实 AI 服务 · ${summary.model}` : (summary.marked ? '手动标注 · 本地摘录' : (summary.coverage === 'sections' ? '本地摘录 · 全篇分段选取' : '本地摘录 · 前 12 段')) + ' · 非 AI'), newNode('span', '', '请结合原文核对')); host.append(origin);
-  host.append(newNode('p', 'summary-overview', summary.overview || '暂无概要。'));
-  const sections = [['points', summary.source === 'ai' ? '内容要点' : '原文摘录', ''], ...(record.mode === 'class' ? [['teacherPoints', '老师明确强调', '需要老师身份标注和逐字原话'], ['inferences', 'AI 推测', '仅供复习，尚未经老师确认']] : [['conclusions', '会议结论', '只记录原文已确定的决定'], ['todos', '会议待办', '负责人和期限以原文为准']])];
+  const origin = newNode('div', 'summary-origin'); origin.append(newNode('span', '', summary.source === 'ai' ? `真实 AI 服务 · ${summary.model}` : (summary.coverage==='digest' ? '全文分点 · 本地提取' : summary.marked ? '手动标注 · 本地摘录' : (summary.coverage === 'sections' ? '本地摘录 · 全篇分段选取' : '本地摘录 · 前 12 段')) + ' · 非 AI'), newNode('span', '', '请结合原文核对')); host.append(origin);
+  if(summary.overview && summary.coverage!=='digest') host.append(newNode('p','summary-overview',summary.overview));
+  const sections = [['points', summary.source === 'ai' || summary.coverage==='digest' ? '内容要点' : '原文摘录', ''], ...(record.mode === 'class' ? [['teacherPoints', '老师明确强调', '需要老师身份标注和逐字原话'], ['inferences', 'AI 推测', '仅供复习，尚未经老师确认']] : [['conclusions', '会议结论', '只记录原文已确定的决定'], ['todos', '会议待办', '负责人和期限以原文为准']])];
   for (const [key, title, hint] of sections) {
     if (key === "inferences" && !summary.inferences?.length) continue;
     const section = newNode('section', 'summary-section' + (key === 'teacherPoints' ? ' teacher-section' : key === 'inferences' ? ' inference-section' : ''));
@@ -1005,6 +1025,9 @@ bind('#text-file','change',async e => {
   const text = await file.text(); if (!text.trim()) throw new Error('文件里没有文字。');
   $('#import-text').value = text;
 });
+function updateReadMode(){ $('#continuous').setAttribute('aria-pressed',String(reading)); $('#sentences').setAttribute('aria-pressed',String(!reading)); }
+for(const mode of ['continuous','sentences'])bind('#'+mode,'click',()=>{reading=mode==='continuous';updateReadMode();if(current())renderTranscript(current());});
+bind('#make-map','click',()=>{const map=$('#map'); map.hidden=!map.hidden;if(!map.hidden)mountMap(map,current(),revealSource);$('#make-map').textContent=map.hidden?'生成思维导图':'收起思维导图';});
 bind('#find-segment','input',() => { transcriptPage = 0; if (current()) renderTranscript(current()); });
 bind('#edit-category','change',() => { $('#task-fields').hidden = $('#edit-category').value !== 'todos'; });
 bind('#print-note','click',() => {
@@ -1035,7 +1058,7 @@ all('[data-mode]').forEach(button => button.addEventListener('click', () => {
 }));
 all('[data-filter]').forEach(button => button.addEventListener('click', () => { state.filter = button.dataset.filter; all('[data-filter]').forEach(b => b.classList.toggle('selected', b === button)); renderList(); }));
 all('[data-tab]').forEach(button => button.addEventListener('click', () => setTab(button.dataset.tab)));
-$('.tabs').addEventListener('keydown', e => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); const buttons = all('[data-tab]'), index = buttons.findIndex(b => b.dataset.tab === state.tab), next = buttons[(index + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; setTab(next.dataset.tab); next.focus(); });
+$('.tabs').addEventListener('keydown', e => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); const buttons = all('[data-tab]'), index = buttons.findIndex(b => b.dataset.tab === state.tab), next = buttons[(index + (e.key === 'ArrowRight' ? 1 : buttons.length-1)) % buttons.length]; setTab(next.dataset.tab); next.focus(); });
 all('[data-close]').forEach(button => button.addEventListener('click', () => $('#' + button.dataset.close).close()));
 for (const selector of ['#settings', '#service-status']) bind(selector, 'click', async () => {
   $('#settings-dialog').showModal(); await storageInfo();
